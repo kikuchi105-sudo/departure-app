@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>いつ家を出る？</title>
+
+    <!-- iPhone用メタタグ -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="いつ家を出る？">
+    <meta name="theme-color" content="#1a1f3a">
+    <meta name="description" content="出発時間を入力するだけで、家を何時に出たらいいかがわかるアプリ">
+
+    <!-- アイコン設定 -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%23ff6b6b' width='180' height='180'/><text x='90' y='100' font-size='80' font-weight='bold' fill='white' text-anchor='middle' dominant-baseline='middle'>🏠</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%23ff6b6b' width='180' height='180' rx='40'/><text x='90' y='100' font-size='80' font-weight='bold' fill='white' text-anchor='middle' dominant-baseline='middle'>🏠</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a1f3a 0%, #16213e 100%);
+            color: #fff;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-top: 20px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .header p {
+            color: #999;
+            font-size: 14px;
+        }
+
+        .date-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .date-display {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 16px;
+        }
+
+        .today-badge {
+            background: #ff6b6b;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .final-time-section {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .section-label {
+            color: #999;
+            font-size: 13px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .time-input-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .time-input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 12px 15px;
+            color: white;
+            font-size: 24px;
+            font-weight: 600;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+        }
+
+        .time-input:focus {
+            outline: none;
+            border-color: rgba(255, 107, 107, 0.5);
+            background: rgba(255, 107, 107, 0.1);
+        }
+
+        .time-input::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        .icon-button {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: all 0.2s;
+        }
+
+        .icon-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .waypoints-section {
+            margin-bottom: 20px;
+        }
+
+        .waypoints-title {
+            color: #999;
+            font-size: 13px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .waypoint {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-left: 3px solid #4ecdc4;
+        }
+
+        .waypoint.arrival {
+            border-left-color: #4ecdc4;
+        }
+
+        .waypoint-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .waypoint-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .waypoint-input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 10px 12px;
+            color: white;
+            font-size: 14px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .waypoint-input:focus {
+            outline: none;
+            border-color: rgba(78, 205, 196, 0.5);
+            background: rgba(78, 205, 196, 0.1);
+        }
+
+        .waypoint-input::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        .waypoint-label {
+            color: #999;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .remove-btn {
+            background: rgba(255, 107, 107, 0.2);
+            border: 1px solid rgba(255, 107, 107, 0.4);
+            color: #ff6b6b;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: all 0.2s;
+        }
+
+        .remove-btn:hover {
+            background: rgba(255, 107, 107, 0.3);
+            border-color: rgba(255, 107, 107, 0.6);
+        }
+
+        .add-waypoint-btn {
+            background: rgba(78, 205, 196, 0.2);
+            border: 1px dashed rgba(78, 205, 196, 0.5);
+            color: #4ecdc4;
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .add-waypoint-btn:hover {
+            background: rgba(78, 205, 196, 0.3);
+            border-color: rgba(78, 205, 196, 0.7);
+        }
+
+        .result-section {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ff5252 100%);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .result-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .result-time {
+            font-size: 48px;
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 2px;
+        }
+
+        .timeline {
+            margin: 20px 0;
+        }
+
+        .timeline-item {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            padding-left: 10px;
+        }
+
+        .timeline-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #4ecdc4;
+            border: 3px solid rgba(78, 205, 196, 0.3);
+            flex-shrink: 0;
+            margin-top: 5px;
+        }
+
+        .timeline-dot.home {
+            background: #ff6b6b;
+            border-color: rgba(255, 107, 107, 0.3);
+        }
+
+        .timeline-content {
+            flex: 1;
+            text-align: left;
+        }
+
+        .timeline-time {
+            font-size: 20px;
+            font-weight: 600;
+            color: #fff;
+            font-family: 'Courier New', monospace;
+        }
+
+        .timeline-label {
+            font-size: 13px;
+            color: #999;
+            margin-top: 3px;
+        }
+
+        .timeline-duration {
+            font-size: 12px;
+            color: #666;
+            margin-top: 3px;
+        }
+
+        .clear-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #999;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-top: 20px;
+            transition: all 0.2s;
+        }
+
+        .clear-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+        }
+
+        .error {
+            color: #ff6b6b;
+            font-size: 13px;
+            margin-top: 5px;
+        }
+
+        .googlemap-section {
+            background: rgba(78, 205, 196, 0.1);
+            border-radius: 15px;
+            padding: 15px;
+            margin-top: 20px;
+            border: 1px solid rgba(78, 205, 196, 0.3);
+        }
+
+        .route-detail {
+            font-size: 13px;
+            color: #999;
+            line-height: 1.6;
+        }
+
+        .route-detail strong {
+            color: #fff;
+        }
+
+        .map-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .map-button {
+            flex: 1;
+            display: block;
+            background: rgba(78, 205, 196, 0.2);
+            border: 1px solid rgba(78, 205, 196, 0.4);
+            color: #4ecdc4;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+            text-align: center;
+            text-decoration: none;
+        }
+
+        .map-button:hover {
+            background: rgba(78, 205, 196, 0.3);
+            border-color: rgba(78, 205, 196, 0.6);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏠 いつ家を出る？</h1>
+            <p>始業時間を入力するだけで、出発時間が分かります</p>
+        </div>
+
+        <div class="date-section">
+            <div class="date-display" style="gap: 15px;">
+                <select id="dateSelect" onchange="updateDateDisplay()" style="background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px; padding: 8px 12px; color: white; font-size: 14px; cursor: pointer;">
+                    <option value="0">今日</option>
+                    <option value="1">明日</option>
+                    <option value="2">明後日</option>
+                </select>
+                <span id="dateDisplay">2026年4月2日（木曜日）</span>
+            </div>
+        </div>
+
+        <div class="final-time-section">
+            <div class="section-label">📍 出発地</div>
+            <input type="text" id="departure" class="time-input" placeholder="例: 自宅, 〇〇駅" value="自宅" style="font-size: 16px; margin-bottom: 15px;" onchange="updateGoogleMapLink()">
+
+            <div class="section-label">🎯 目的地</div>
+            <input type="text" id="destination" class="time-input" placeholder="例: 会社, 〇〇駅" value="会社" style="font-size: 16px; margin-bottom: 15px;" onchange="updateGoogleMapLink()">
+
+            <div class="section-label">🕐 始業時間（最終目的地の開始時間）</div>
+            <div class="time-input-group">
+                <input type="time" id="startTime" class="time-input" placeholder="08:00" value="08:00">
+                <button class="icon-button" onclick="document.getElementById('startTime').focus()">⏰</button>
+            </div>
+        </div>
+
+        <div class="waypoints-section">
+            <div class="waypoints-title">📍 立ち寄り地点</div>
+            <div id="waypointsContainer"></div>
+        </div>
+
+        <div class="result-section">
+            <div class="result-label">🏠 家を出る時間</div>
+            <div class="result-time" id="resultTime">05:20</div>
+        </div>
+
+        <div class="googlemap-section" id="googlemapSection" style="display: none;">
+            <div class="section-label">🗺️ Googleマップで経路を確認</div>
+            <div id="routeInfo" style="background: rgba(255, 255, 255, 0.05); border-radius: 10px; padding: 12px; border: 1px solid rgba(255, 255, 255, 0.1); margin-bottom: 12px;"></div>
+            <a id="googlemapButton" href="#" style="display: block; width: 100%; background: rgba(78, 205, 196, 0.2); border: 1px solid rgba(78, 205, 196, 0.4); color: #4ecdc4; padding: 12px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s; text-align: center; text-decoration: none;">Googleマップで開く →</a>
+        </div>
+
+        <button class="clear-btn" onclick="clearAll()">リセット</button>
+    </div>
+
+    <script>
+        // 初期データ
+        let waypoints = [
+            {
+                name: '会社',
+                arrivalTime: '07:00',
+                minutesBeforeWork: 60,  // 始業時間 - 60分で固定
+                isEditable: false
+            },
+            {
+                name: '公園',
+                arrivalTime: '06:25',
+                minutesBeforePrevious: 35,  // 会社到着時刻 - 35分で固定
+                isEditable: false
+            }
+        ];
+
+        // 選択された日付（0=今日、1=明日、2=明後日）
+        let selectedDateOffset = 0;
+
+        // 出発地から公園までの移動時間（固定値：分）
+        const TRAVEL_TIME = 65;
+
+        // 公園の住所
+        const PARK_ADDRESS = '神奈川県横浜市港北区大豆戸町749-5';
+
+        // 日付表示を更新
+        function updateDateDisplay() {
+            selectedDateOffset = parseInt(document.getElementById('dateSelect').value);
+            const today = new Date();
+            const selectedDate = new Date(today);
+            selectedDate.setDate(selectedDate.getDate() + selectedDateOffset);
+
+            const year = selectedDate.getFullYear();
+            const month = selectedDate.getMonth() + 1;
+            const date = selectedDate.getDate();
+            const days = ['日', '月', '火', '水', '木', '金', '土'];
+            const dayName = days[selectedDate.getDay()];
+            document.getElementById('dateDisplay').textContent = `${year}年${month}月${date}日（${dayName}曜日）`;
+
+            calculateDeparture();
+        }
+
+        // 時刻を分に変換
+        function timeToMinutes(timeStr) {
+            if (!timeStr) return 0;
+            const [hours, minutes] = timeStr.split(':').map(Number);
+            return hours * 60 + minutes;
+        }
+
+        // 分を時刻に変換（マイナスの場合は前日）
+        function minutesToTime(minutes) {
+            let m = minutes;
+            if (m < 0) m += 24 * 60;
+            const hours = Math.floor(m / 60) % 24;
+            const mins = m % 60;
+            return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+        }
+
+        // 立ち寄り地点を追加
+        function addWaypoint() {
+            waypoints.unshift({ name: '', minutesBeforeWork: 0 });
+            renderWaypoints();
+            calculateDeparture();
+        }
+
+        // 立ち寄り地点を削除
+        function removeWaypoint(index) {
+            waypoints.splice(index, 1);
+            renderWaypoints();
+            calculateDeparture();
+        }
+
+        // 立ち寄り地点を表示
+        function renderWaypoints() {
+            const container = document.getElementById('waypointsContainer');
+            container.innerHTML = waypoints.map((wp, idx) => {
+                const label = wp.minutesBeforeWork ? '到着時刻（始業時間の' + wp.minutesBeforeWork + '分前）' :
+                              wp.minutesBeforePrevious ? '到着時刻（前の地点の' + wp.minutesBeforePrevious + '分前）' : '到着時刻';
+
+                return `
+                    <div class="waypoint">
+                        <div class="waypoint-row">
+                            <div style="flex: 1;">
+                                <div class="waypoint-label">地点名</div>
+                                <input
+                                    type="text"
+                                    class="waypoint-input"
+                                    placeholder="例: 駅, 公園, 会社"
+                                    value="${wp.name}"
+                                    disabled
+                                    style="opacity: 0.7;"
+                                >
+                            </div>
+                        </div>
+                        <div class="waypoint-row">
+                            <div style="flex: 1;">
+                                <div class="waypoint-label">${label}</div>
+                                <input
+                                    type="time"
+                                    class="waypoint-input"
+                                    value="${wp.arrivalTime}"
+                                    disabled
+                                    style="font-size: 16px; opacity: 0.7; cursor: not-allowed;"
+                                >
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 出発時間を計算
+        function calculateDeparture() {
+            const startTimeStr = document.getElementById('startTime').value;
+            if (!startTimeStr) return;
+
+            const startTimeMinutes = timeToMinutes(startTimeStr);
+            const travelTime = TRAVEL_TIME;
+
+            // 各立ち寄り地点の到着時刻を計算
+            for (let i = 0; i < waypoints.length; i++) {
+                if (waypoints[i].minutesBeforeWork !== undefined) {
+                    // 始業時間からの差分で計算
+                    const arrivalMinutes = startTimeMinutes - waypoints[i].minutesBeforeWork;
+                    waypoints[i].arrivalTime = minutesToTime(arrivalMinutes);
+                } else if (waypoints[i].minutesBeforePrevious !== undefined && i > 0) {
+                    // 前の地点からの差分で計算
+                    const prevArrivalMinutes = timeToMinutes(waypoints[i - 1].arrivalTime);
+                    const arrivalMinutes = prevArrivalMinutes - waypoints[i].minutesBeforePrevious;
+                    waypoints[i].arrivalTime = minutesToTime(arrivalMinutes);
+                }
+            }
+
+            // 家を出る時間 = 公園（最後の立ち寄り地点）の到着時間 - 移動時間
+            if (waypoints.length > 0) {
+                const parkWaypoint = waypoints[waypoints.length - 1];  // 公園
+                const parkArrivalMinutes = timeToMinutes(parkWaypoint.arrivalTime);
+                const departureMinutes = parkArrivalMinutes - travelTime;
+                const departureTimeStr = minutesToTime(departureMinutes);
+                document.getElementById('resultTime').textContent = departureTimeStr;
+            }
+
+            renderWaypoints();
+            updateGoogleMapLink();
+        }
+
+        // マップリンク情報を保存
+        let googlemapUrl = '';
+
+        // デバイスがモバイルかどうか判定
+        function isMobile() {
+            return /iPhone|iPad|Android/i.test(navigator.userAgent);
+        }
+
+        // Googleマップのリンクを更新
+        function updateGoogleMapLink() {
+            const departure = document.getElementById('departure').value;
+            const startTimeStr = document.getElementById('startTime').value;
+            const resultTime = document.getElementById('resultTime').textContent;
+
+            if (!departure || !startTimeStr || !resultTime) {
+                document.getElementById('googlemapSection').style.display = 'none';
+                return;
+            }
+
+            // 公園を目的地として取得（常に最後の立ち寄り地点）
+            if (waypoints.length < 2) {
+                document.getElementById('googlemapSection').style.display = 'none';
+                return;
+            }
+
+            const parkWaypoint = waypoints[waypoints.length - 1];  // 最後の立ち寄り地点が公園
+            const destination = PARK_ADDRESS;  // 公園の住所を使用
+            const destinationDisplay = parkWaypoint.name;  // 表示用の地点名
+            const arrivalTime = parkWaypoint.arrivalTime;
+
+            // 選択された日付を考慮してUnixタイムスタンプを計算
+            const today = new Date();
+            const selectedDate = new Date(today);
+            selectedDate.setDate(selectedDate.getDate() + selectedDateOffset);
+
+            const [hours, minutes] = arrivalTime.split(':').map(Number);
+            const arrivalTimeMs = new Date(selectedDate);
+            arrivalTimeMs.setHours(hours, minutes, 0);
+            const arrivalTimeUnix = Math.floor(arrivalTimeMs.getTime() / 1000);
+
+            // デバイスに合わせてURLを生成
+            const origin = encodeURIComponent(departure);
+            const dest = encodeURIComponent(destination);
+
+            // Google Maps URL（到着時刻指定）
+            googlemapUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&arrival_time=${arrivalTimeUnix}`;
+
+            document.getElementById('googlemapSection').style.display = 'block';
+
+            // 経路情報を表示
+            const routeInfo = `
+                <div class="route-detail">
+                    <div style="margin-bottom: 8px;">🚆 <strong>${departure}</strong> から <strong>${destinationDisplay}</strong> へ</div>
+                    <div style="margin-bottom: 8px;">⏱️ 出発: <strong>${resultTime}</strong> / 到着: <strong>${arrivalTime}</strong>（予定）</div>
+                </div>
+            `;
+            document.getElementById('routeInfo').innerHTML = routeInfo;
+            document.getElementById('googlemapButton').href = googlemapUrl;
+        }
+
+        // リセット
+        function clearAll() {
+            waypoints = [];
+            document.getElementById('startTime').value = '08:00';
+            document.getElementById('departure').value = '自宅';
+            document.getElementById('destination').value = '会社';
+            renderWaypoints();
+            calculateDeparture();
+            updateGoogleMapLink();
+        }
+
+        // サービスワーカーを登録
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/service-worker.js').then(registration => {
+                console.log('Service Worker registered:', registration);
+            }).catch(error => {
+                console.log('Service Worker registration failed:', error);
+            });
+        }
+
+        // 初期化
+        document.addEventListener('DOMContentLoaded', function() {
+            updateDateDisplay();
+            renderWaypoints();
+            document.getElementById('startTime').addEventListener('change', calculateDeparture);
+            document.getElementById('departure').addEventListener('change', updateGoogleMapLink);
+            calculateDeparture();
+        });
+    </script>
+</body>
+</html>
